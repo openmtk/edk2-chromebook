@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 1.30
+  BASE_NAME = MkbpV30Dxe
+  FILE_GUID = 9b5d839d-8d10-4cfa-a40c-1935385c7a07
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = KeyboardInit
+[Sources]
+  Keyboard.c
+[Packages]
+  ChromebookPkg/ChromebookPkg.dec
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DevicePathLib
+  ChromeEcLib
+  ChromeEcTransportLib
+  UefiBootManagerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  MemoryAllocationLib
+[Protocols]
+  gEfiDevicePathProtocolGuid
+  gEfiSimpleTextInProtocolGuid
+  gEfiSimpleTextInputExProtocolGuid
+  gEfiVariableWriteArchProtocolGuid
+  gEfiTimerArchProtocolGuid
+[Depex]
+  gEfiVariableWriteArchProtocolGuid AND gEfiTimerArchProtocolGuid
