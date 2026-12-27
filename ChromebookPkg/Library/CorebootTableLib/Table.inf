@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 1.30
+  BASE_NAME = CorebootTableLib
+  FILE_GUID = 0a651203-88a1-4f66-8e5b-a6013aedaa45
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = CorebootTableLib
+[Sources]
+  Table.c
+[Packages]
+  MdePkg/MdePkg.dec
+  ChromebookPkg/ChromebookPkg.dec
+  UefiPayloadPkg/UefiPayloadPkg.dec
+[Guids]
+  gUefiPayloadCbTableHobGuid
+[LibraryClasses]
+  HobLib
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib

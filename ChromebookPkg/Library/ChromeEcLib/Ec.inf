@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 1.30
+  BASE_NAME = ChromeEcLib
+  FILE_GUID = 0a651203-88a1-4f66-8e5b-a6013aedaa47
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = ChromeEcLib
+[Sources]
+  Ec.c
+[Packages]
+  MdePkg/MdePkg.dec
+  ChromebookPkg/ChromebookPkg.dec
+
+[LibraryClasses]
+  ChromeEcTransportLib
+  BaseLib
+  BaseMemoryLib
+  UefiBootServicesTableLib
+  MemoryAllocationLib

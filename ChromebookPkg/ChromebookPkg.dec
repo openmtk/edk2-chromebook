@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  DEC_SPECIFICATION = 0x00010005
+  PACKAGE_NAME = ChromebookPkg
+  PACKAGE_GUID = ea2294b3-9838-46f7-9ed9-4f96b4eb1123
+  PACKAGE_VERSION = 0.1
+
+[Includes]
+  Include
+
+[LibraryClasses]
+  CorebootTableLib|Include/Library/CorebootTableLib.h
+  ChromeEcTransportLib|Include/Library/ChromeEcTransportLib.h
+  ChromeEcLib|Include/Library/ChromeEcLib.h
