@@ -71,43 +71,110 @@ STATIC EDKII_UFS_HC_PLATFORM_PROTOCOL mUfs = {
   EdkiiUfsCardRefClkFreqObsolete, FALSE, FALSE
 };
 
+// Phandles and node offsets are specific to the selected DTB. Resolve
+// offsets again after edits that can move another node.
+STATIC
+INT32
+EnsurePhandle (VOID *Tree, INT32 Node, UINT32 *Handle)
+{
+  *Handle = FdtGetPhandle (Tree, Node);
+  if (*Handle != 0) {
+    return 0;
+  }
+
+  if ((FdtFindMaxPhandle (Tree, Handle) != 0) || (*Handle >= MAX_UINT32 - 1)) {
+    return -FDT_ERR_BADPHANDLE;
+  }
+
+  (*Handle)++;
+  return FdtSetPropU32 (Tree, Node, "phandle", *Handle);
+}
+
 STATIC
 EFI_STATUS
-InstallTree (EFI_PEI_GRAPHICS_INFO_HOB *Info)
+ReserveDisplay (VOID *Tree, EFI_PEI_GRAPHICS_INFO_HOB *Info, BOOLEAN Dual)
+{
+  STATIC CONST CHAR8 *CONST Pipes[] = {
+    "/soc/dma-controller@32850000", "/soc/dma-controller@32c50000"
+  };
+  UINT64 Reg[2];
+  UINT32 Mapping[5];
+  UINT32 Region;
+  UINT32 Device;
+  UINTN Index;
+  INT32 Node;
+  INT32 Dma;
+
+  Node = FdtPathOffset (Tree, "/reserved-memory");
+  if (Node < 0) {
+    return EFI_NOT_FOUND;
+  }
+
+  Node = FdtAddSubnode (Tree, Node, "bootlogo");
+  Reg[0] = CpuToFdt64 (Info->FrameBufferBase);
+  Reg[1] = CpuToFdt64 (Info->FrameBufferSize);
+  if ((Node < 0) || (FdtSetProp (Tree, Node, "reg", Reg, sizeof (Reg)) != 0) ||
+      (FdtSetPropEmpty (Tree, Node, "no-map") != 0) ||
+      (EnsurePhandle (Tree, Node, &Region) != 0)) {
+    return EFI_DEVICE_ERROR;
+  }
+
+  // Preserve each active EXDMA controller's identity mapping when the
+  // OS attaches its IOMMU. Both pipes read from the same framebuffer.
+  Region = CpuToFdt32 (Region);
+  CopyMem (&Mapping[1], Reg, sizeof (Reg));
+  for (Index = 0; Index < (Dual ? 2U : 1U); Index++) {
+    Dma = FdtPathOffset (Tree, Pipes[Index]);
+    if (Dma == -FDT_ERR_NOTFOUND) {
+      // Some device trees omit the display DMA nodes.
+      continue;
+    }
+
+    if ((Dma < 0) || (EnsurePhandle (Tree, Dma, &Device) != 0) ||
+        (FdtAppendProp (Tree, Dma, "memory-region", &Region, sizeof (Region)) != 0)) {
+      return EFI_DEVICE_ERROR;
+    }
+
+    Mapping[0] = CpuToFdt32 (Device);
+    Node = FdtPathOffset (Tree, "/reserved-memory/bootlogo");
+    if ((Node < 0) || (FdtAppendProp (Tree, Node, "iommu-addresses", Mapping, sizeof (Mapping)) != 0)) {
+      return EFI_DEVICE_ERROR;
+    }
+  }
+
+  return EFI_SUCCESS;
+}
+
+STATIC
+EFI_STATUS
+InstallTree (EFI_PEI_GRAPHICS_INFO_HOB *Info, BOOLEAN Dual)
 {
   VOID *Hob;
-  VOID *Copy;
-  INT32 Node;
-  UINT64 Reg[2];
+  VOID *Tree;
+  EFI_STATUS Status;
 
   Hob = GetFirstGuidHob (&gFdtHobGuid);
   if ((Hob == NULL) || (GET_GUID_HOB_DATA_SIZE (Hob) != sizeof (UINT64))) {
     return EFI_NOT_FOUND;
   }
 
-  Copy = (VOID *)(UINTN)*(UINT64 *)GET_GUID_HOB_DATA (Hob);
+  Tree = (VOID *)(UINTN)*(UINT64 *)GET_GUID_HOB_DATA (Hob);
   if (Info != NULL) {
-    Node = FdtPathOffset (Copy, "/reserved-memory");
-    if (Node >= 0) {
-      Node = FdtAddSubnode (Copy, Node, "bootlogo");
-    }
-
-    Reg[0] = SwapBytes64 (Info->FrameBufferBase);
-    Reg[1] = SwapBytes64 (Info->FrameBufferSize);
-    if ((Node < 0) || (FdtSetProp (Copy, Node, "reg", Reg, sizeof (Reg)) != 0) ||
-        (FdtSetPropEmpty (Copy, Node, "no-map") != 0)) {
-      DEBUG ((DEBUG_WARN, "Navi: could not reserve bootlogo in DT\n"));
+    Status = ReserveDisplay (Tree, Info, Dual);
+    if (EFI_ERROR (Status)) {
+      DEBUG ((DEBUG_WARN, "Navi: framebuffer reservation failed: %r\n", Status));
     }
   }
 
-  return gBS->InstallConfigurationTable (&gFdtTableGuid, Copy);
+  DEBUG ((DEBUG_INFO, "Navi FDT at 0x%lx, size 0x%x\n", (UINT64)(UINTN)Tree, FdtTotalSize (Tree)));
+  return gBS->InstallConfigurationTable (&gFdtTableGuid, Tree);
 }
 
 EFI_STATUS EFIAPI
 NaviInit (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
 {
   EFI_STATUS Status;
-
+  BOOLEAN Dual = FALSE;
   VOID *Hob;
   EFI_PEI_GRAPHICS_INFO_HOB *Info = NULL;
   struct cb_framebuffer *Fb;
@@ -119,6 +186,7 @@ NaviInit (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
     StartPipe (0x32850000, 0x328e0000, Info->FrameBufferBase);
     if ((Fb != NULL) && (Fb->size > OFFSET_OF (struct cb_framebuffer, flags)) &&
         (Fb->flags & CB_FRAMEBUFFER_DUAL_PIPE)) {
+      Dual = TRUE;
       StartPipe (0x32c50000, 0x32ce0000, Info->FrameBufferBase + Info->GraphicsMode.HorizontalResolution * 2);
     }
 
@@ -126,7 +194,7 @@ NaviInit (EFI_HANDLE Image, EFI_SYSTEM_TABLE *SystemTable)
     AssertGpio ("backlight enable");
   }
 
-  Status = InstallTree (Info);
+  Status = InstallTree (Info, Dual);
   DEBUG ((DEBUG_INFO, "Navi DTB: %r\n", Status));
   Status = gBS->InstallProtocolInterface (&Image, &gEdkiiUfsHcPlatformProtocolGuid, EFI_NATIVE_INTERFACE, &mUfs);
   if (!EFI_ERROR (Status)) {
