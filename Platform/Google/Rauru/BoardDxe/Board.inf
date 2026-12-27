@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 1.30
+  BASE_NAME = NaviBoard
+  FILE_GUID = 249ce891-cd17-4286-a0fb-d2685cb60959
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = NaviInit
+[Sources]
+  Board.c
+[Packages]
+  ChromebookPkg/ChromebookPkg.dec
+  UefiPayloadPkg/UefiPayloadPkg.dec
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+[LibraryClasses]
+  CorebootTableLib
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+  HobLib
+  FdtLib
+  NonDiscoverableDeviceRegistrationLib
+  DebugLib
+  IoLib
+  BaseMemoryLib
+  BaseLib
+[Guids]
+  gEfiGraphicsInfoHobGuid
+  gFdtHobGuid
+  gFdtTableGuid
+[Protocols]
+  gEdkiiUfsHcPlatformProtocolGuid
+  gEfiCpuArchProtocolGuid
+[Depex]
+  gEfiCpuArchProtocolGuid

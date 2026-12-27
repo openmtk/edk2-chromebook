@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 1.30
+  BASE_NAME = RauruPlatformSupportLib
+  FILE_GUID = 6f675206-3744-4099-9c7a-56007a48fa41
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = PlatformSupportLib|SEC
+[Sources]
+  Memory.c
+[Packages]
+  MdePkg/MdePkg.dec
+  ChromebookPkg/ChromebookPkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  ArmPkg/ArmPkg.dec
+  UefiCpuPkg/UefiCpuPkg.dec
+  EmbeddedPkg/EmbeddedPkg.dec
+  UefiPayloadPkg/UefiPayloadPkg.dec
+[LibraryClasses]
+  ArmLib
+  ArmMmuLib
+  BaseLib
+  BaseMemoryLib
+  PrintLib
+  SerialPortLib
+  BlParseLib
+  CorebootTableLib
+  FdtLib
+  MemoryAllocationLib
+  HobLib
+  StackCheckLib
+[Guids]
+  gFdtHobGuid
+  gEfiGraphicsInfoHobGuid
+[FixedPcd]
+  gUefiPayloadPkgTokenSpaceGuid.PcdPayloadWorkspaceBase
+  gUefiPayloadPkgTokenSpaceGuid.PcdSystemMemoryUefiRegionSize
+  gUefiPayloadPkgTokenSpaceGuid.PcdPayloadFdMemBase
+  gUefiPayloadPkgTokenSpaceGuid.PcdPayloadFdMemSize
