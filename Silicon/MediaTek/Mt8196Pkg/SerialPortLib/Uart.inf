@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 1.30
+  BASE_NAME = Mt8196Uart
+  FILE_GUID = 1fdaaa00-444c-43a7-b59a-e3adb5e9be5b
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = SerialPortLib
+[Sources]
+  Uart.c
+[Packages]
+  MdePkg/MdePkg.dec
+[LibraryClasses]
+  IoLib

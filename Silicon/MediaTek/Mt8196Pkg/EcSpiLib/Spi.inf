@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  INF_VERSION = 1.30
+  BASE_NAME = Mt8196EcSpiLib
+  FILE_GUID = 0a651203-88a1-4f66-8e5b-a6013aedaa46
+  MODULE_TYPE = BASE
+  LIBRARY_CLASS = ChromeEcTransportLib
+[Sources]
+  Spi.c
+[Packages]
+  MdePkg/MdePkg.dec
+  ChromebookPkg/ChromebookPkg.dec
+  UefiPayloadPkg/UefiPayloadPkg.dec
+[LibraryClasses]
+  CorebootTableLib
+  IoLib
+  TimerLib
+  BaseMemoryLib
